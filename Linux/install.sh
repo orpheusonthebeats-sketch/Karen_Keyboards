@@ -6,6 +6,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 M17N="$HOME/.m17n.d"
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}"
 PROFILE="$CONF/fcitx5/profile"
+STATE="$CONF/karen-keyboards"
 
 # double-clicked without a terminal: open one
 if [ ! -t 0 ] && [ -z "${KAREN_TERM:-}" ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
@@ -47,7 +48,7 @@ IDS=""
 for f in $FILES; do h="$(header "$HERE/$f")"; IDS="$IDS ${h% *}:${h#* }"; done
 
 # distro: detected, but you can change it
-if command -v pacman >/dev/null 2>&1; then DEF=3; elif [ "$DIST" = 2 ]; then DEF=2; else DEF=1; fi
+if command -v pacman >/dev/null 2>&1; then DEF=3; elif command -v dnf >/dev/null 2>&1; then DEF=2; else DEF=1; fi
 DIST=$DEF
 if [ "${1:-}" != "--remove" ]; then
   printf '\nLinux distro အုပ်စု:\n  1) Debian - Ubuntu, Mint (apt)\n  2) RHEL - Fedora, Rocky (dnf)\n  3) Arch - Manjaro, EndeavourOS (pacman)\nရွေးပါ [%s]: ' "$DEF"
@@ -178,13 +179,17 @@ if [ "${1:-}" = "--remove" ]; then
   for f in $FILES; do rm -f "$M17N/$f"; done
   gnome_sources remove 2>/dev/null
   if [ -f "$PROFILE" ]; then fcitx_dbus remove || { stop_fcitx; fcitx_profile remove; }; fi
-  rm -f "$CONF/environment.d/90-karen-ime.conf" "$CONF/autostart/org.fcitx.Fcitx5.desktop" "$CONF/autostart/karen-ibus.desktop"
-  stop_fcitx
-  [ -f "$PROFILE" ] && mv "$PROFILE" "$PROFILE.karen-old"
+  rm -f "$CONF/environment.d/90-karen-ime.conf" "$CONF/autostart/karen-ibus.desktop"
+  # undo only what install.sh itself added
+  [ -f "$STATE/autostart" ] && rm -f "$CONF/autostart/org.fcitx.Fcitx5.desktop"
   if [ -f "$CONF/kxkbrc.karen-bak" ]; then mv "$CONF/kxkbrc.karen-bak" "$CONF/kxkbrc"; reload_kde; fi
-  for K in kwriteconfig6 kwriteconfig5; do
-    command -v $K >/dev/null 2>&1 && { $K --file kwinrc --group Wayland --key InputMethod --delete; break; }
-  done
+  if [ -f "$STATE/kwin-prev" ]; then
+    prev="$(cat "$STATE/kwin-prev")"
+    if [ -n "$prev" ]; then kw --file kwinrc --group Wayland --key InputMethod "$prev"
+    else kw --file kwinrc --group Wayland --key InputMethod --delete; fi
+  fi
+  rm -rf "$STATE"
+  command -v fcitx5 >/dev/null 2>&1 && ! fcitx5-remote >/dev/null 2>&1 && (fcitx5 -d >/dev/null 2>&1)
   echo "ဖယ်ပြီးပါပြီ။ logout/login လုပ်ပါ။"; pause; exit 0
 fi
 
@@ -231,12 +236,18 @@ else
     *KDE*)
       if [ "${XDG_SESSION_TYPE:-}" = wayland ]; then
         K=kwriteconfig6; command -v $K >/dev/null 2>&1 || K=kwriteconfig5
+        R=kreadconfig6; command -v $R >/dev/null 2>&1 || R=kreadconfig5
+        mkdir -p "$STATE"
+        [ -f "$STATE/kwin-prev" ] || $R --file kwinrc --group Wayland --key InputMethod > "$STATE/kwin-prev" 2>/dev/null
         $K --file kwinrc --group Wayland --key InputMethod "$DESK"
         plasma_layouts
         command -v dbus-send >/dev/null 2>&1 && dbus-send --session --dest=org.kde.KWin /KWin org.kde.KWin.reconfigure 2>/dev/null
       fi ;;
   esac
-  [ -f "$DESK" ] && cp "$DESK" "$CONF/autostart/"
+  if [ -f "$DESK" ] && [ ! -f "$CONF/autostart/org.fcitx.Fcitx5.desktop" ]; then
+    mkdir -p "$STATE" && touch "$STATE/autostart"
+    cp "$DESK" "$CONF/autostart/"
+  fi
   (fcitx5 -rd >/dev/null 2>&1); sleep 3
   fcitx_dbus add || { echo "D-Bus နဲ့ မရလို့ profile ကို တိုက်ရိုက်ရေးပါမယ်"; stop_fcitx; fcitx_profile add; (fcitx5 -d >/dev/null 2>&1); }
 fi

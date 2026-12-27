@@ -1,7 +1,7 @@
 ;; kjp-eastern.mim - converted by kbconvert.py
 ;; License: set before distributing (m17n-db uses LGPL-2.1+)
 
-(input-method kjp eastern)
+(input-method kjp EasternPwo)
 (description "Eastern Pwo Karen")
 (title "EastPwo")
 
@@ -83,3 +83,7 @@
   ("." "ႋ")
   (">" "။")
  ))
+
+(state
+ (init
+  (trans)))

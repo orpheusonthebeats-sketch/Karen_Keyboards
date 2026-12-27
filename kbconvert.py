@@ -246,10 +246,13 @@ def _sexp(text):
             else:
                 i += 1
         else:
-            j = i
+            j, buf = i, []
             while j < n and text[j] not in " \t\r\n()\";":
+                if text[j] == "\\" and j + 1 < n:   # escaped character inside a symbol
+                    j += 1
+                buf.append(text[j])
                 j += 1
-            atom = text[i:j]
+            atom = "".join(buf)
             if re.fullmatch(r"-?\d+", atom):
                 cur.append(("int", int(atom)))
             elif re.fullmatch(r"0x[0-9A-Fa-f]+", atom):
@@ -321,6 +324,9 @@ def parse_mim(path):
                     L.skip("extra map '%s' (m17n sub-map)" % sub[0][1])
                     continue
                 for ent in sub[1:]:
+                    if (isinstance(ent, list) and len(ent) == 2 and isinstance(ent[0], list)
+                            and len(ent[0]) == 1 and ent[0][0][0] == "sym"):
+                        ent = [("str", ent[0][0][1]), ent[1]]
                     if not (isinstance(ent, list) and len(ent) == 2 and ent[0][0] == "str"):
                         L.skip("m17n rule with an action/special form")
                         continue
@@ -1077,8 +1083,14 @@ def write_mim(L):
             continue
         else:
             key = "".join(key_to_char(*t) for t in lhs)
-        lines.append('  ("%s" "%s")' % (_q(key), _q(out)))
+        if key.startswith("G-") and len(key) > 2:
+            # m17n reads "G-a" as three typed characters; AltGr must be a key symbol
+            sym = re.sub(r'([()"; \\\t])', r'\\\1', key)
+            lines.append('  ((%s) "%s")' % (sym, _q(out)))
+        else:
+            lines.append('  ("%s" "%s")' % (_q(key), _q(out)))
     lines.append(" ))")
+    lines += ["", "(state", " (init", "  (trans)))"]   # m17n needs a state to load
     if any(len(k) == 1 and k[0][0] == "SG" for k in L.rules):
         notes.append('Shift+AltGr ကို "G-Q" ပုံစံနဲ့ ရေးထားတယ် - m17n မှာ စမ်းစစ်ပါ')
     return ("\n".join(lines) + "\n").encode("utf-8"), skip, notes
