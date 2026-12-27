@@ -1,0 +1,86 @@
+c Keyman keyboard source - converted by kbconvert.py
+
+store(&VERSION) '10.0'
+store(&NAME) 'EastPwo'
+store(&KEYBOARDVERSION) '1.0'
+store(&TARGETS) 'any'
+
+begin Unicode > use(main)
+
+group(main) using keys
+
++ [K_1] > U+116DB
++ [SHIFT K_1] > U+1020
++ [K_2] > U+116DC
++ [SHIFT K_2] > U+100E
++ [K_3] > U+116DD
++ [SHIFT K_3] > U+100B
++ [K_4] > U+116DE
++ [K_5] > U+116DF
++ [K_6] > U+116E0
++ [K_7] > U+116E1
++ [SHIFT K_7] > U+0026
++ [K_8] > U+116E2
++ [K_9] > U+116E3
++ [K_0] > U+116DA
++ [K_Q] > U+1006
++ [SHIFT K_Q] > U+1008
++ [K_W] > U+1010
++ [SHIFT K_W] > U+101D
++ [K_E] > U+1014
++ [SHIFT K_E] > U+105E
++ [K_R] > U+1019
++ [SHIFT K_R] > U+105F
++ [K_T] > U+1021
++ [SHIFT K_T] > U+100D
++ [K_Y] > U+1015
++ [SHIFT K_Y] > U+101B
++ [K_U] > U+1000
++ [SHIFT K_U] > U+1025
++ [K_I] > U+1004
++ [SHIFT K_I] > U+105A
++ [K_O] > U+101E
++ [SHIFT K_O] > U+1034
++ [K_P] > U+1005
++ [SHIFT K_P] > U+100F
++ [K_LBRKT] > U+101F
++ [SHIFT K_LBRKT] > U+106F
++ [K_RBRKT] > U+2606
++ [SHIFT K_RBRKT] > U+1070
++ [K_A] > U+1031
++ [SHIFT K_A] > U+1017
++ [K_S] > U+103B
++ [SHIFT K_S] > U+103E
++ [K_D] > U+102D
++ [SHIFT K_D] > U+102E
++ [K_F] > U+103A
++ [SHIFT K_F] > U+1039
++ [K_G] > U+102B
++ [SHIFT K_G] > U+103D
++ [K_H] > U+1037
++ [SHIFT K_H] > U+1036
++ [K_J] > U+103C
++ [SHIFT K_J] > U+1032
++ [K_K] > U+102F
++ [SHIFT K_K] > U+1012
++ [K_L] > U+1030
++ [SHIFT K_L] > U+1013
++ [K_COLON] > U+1038
++ [SHIFT K_COLON] > U+1002
++ [K_Z] > U+1016
++ [SHIFT K_Z] > U+1007
++ [K_X] > U+1011
++ [SHIFT K_X] > U+100C
++ [K_C] > U+1001
++ [SHIFT K_C] > U+1003
++ [K_V] > U+101C
++ [SHIFT K_V] > U+1060
++ [K_B] > U+1018
++ [SHIFT K_B] > U+101A
++ [K_N] > U+100A
++ [SHIFT K_N] > U+1009
++ [K_M] > U+102C
++ [SHIFT K_M] > U+105C
++ [SHIFT K_COMMA] > U+104A
++ [K_PERIOD] > U+108B
++ [SHIFT K_PERIOD] > U+104B
