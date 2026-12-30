@@ -5,7 +5,7 @@
 # Sign: SIGN_ID="Developer ID Installer: NAME (TEAMID)" bash build_pkg.sh
 set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"
-VERSION="${VERSION:-1.0}"
+VERSION="${VERSION:-1.1}"
 PREFIX="org.karenkeyboards"
 OUT="$HERE/KarenKeyboards-$VERSION.pkg"
 DOCPATH="Library/Documentation/Karen Keyboards"
@@ -20,8 +20,21 @@ mkdir -p "$W/pkgs" "$W/res" "$W/common/$DOCPATH" "$W/common/Library/Fonts"
 LINES=""; CHOICES=""; REFS=""; n=0
 
 component() { # root id file
-  pkgbuild --root "$1" --identifier "$2" --version "$VERSION" \
+  pkgbuild --analyze --root "$1" "$W/comp.plist" >/dev/null
+  # bundle ကို installer က တခြားနေရာ မရွှေ့အောင်
+  plutil -replace 0.BundleIsRelocatable -bool NO "$W/comp.plist" >/dev/null 2>&1 || true
+  pkgbuild --root "$1" --component-plist "$W/comp.plist" --identifier "$2" --version "$VERSION" \
     --install-location / --ownership recommended "$W/pkgs/$3" >/dev/null
+}
+
+# PNG (1024x1024) -> icns
+icon() { # png out.icns
+  set_dir="$W/icon.iconset"; rm -rf "$set_dir"; mkdir -p "$set_dir"
+  for s in 16 32 128 256 512; do
+    sips -z $s $s "$1" --out "$set_dir/icon_${s}x${s}.png" >/dev/null
+    sips -z $((s*2)) $((s*2)) "$1" --out "$set_dir/icon_${s}x${s}@2x.png" >/dev/null
+  done
+  iconutil -c icns "$set_dir" -o "$2"
 }
 
 # font + preview (အမြဲ install)
@@ -38,12 +51,39 @@ for f in "$HERE"/*.keylayout; do
   base="$(basename "$f" .keylayout)"
   title="$(sed -n 's/.*<keyboard [^>]*name="\([^"]*\)".*/\1/p' "$f" | head -n 1 | sed "s/&#x0027;/'/g")"
   [ -n "$title" ] || title="$base"
+  case "$base" in
+    East*|kjp*) lang=kjp ;;
+    *West*|Plone*) lang=pwo ;;
+    *Sgaw*|Sghaw*) lang=ksw ;;
+    *) lang="" ;;
+  esac
+  langxml=""
+  [ -n "$lang" ] && langxml="<key>TISIntendedLanguage</key><string>$lang</string>"
+  bid="$PREFIX.keyboardlayout.$base"
   root="$W/kb$n"
-  mkdir -p "$root/Library/Keyboard Layouts"
-  cp -X "$f" "$root/Library/Keyboard Layouts/"
-  # macOS က name ထဲက &#x0027; ကို စာအတိုင်း ပြလို့ ' အဖြစ် ပြောင်း (copy ထဲမှာပဲ)
-  LC_ALL=C sed "/<keyboard /s/&#x0027;/'/g" "$f" > "$root/Library/Keyboard Layouts/$base.keylayout"
-  component "$root" "$PREFIX.kb$n" "kb$n.pkg"
+  bundle="$root/Library/Keyboard Layouts/Karen-$base.bundle"
+  res="$bundle/Contents/Resources"
+  mkdir -p "$res"
+  # macOS က name ထဲက &#x0027; ကို စာအတိုင်း ပြလို့ ' အဖြစ် ပြောင်း
+  LC_ALL=C sed "/<keyboard /s/&#x0027;/'/g" "$f" > "$res/$base.keylayout"
+  if [ -e "$HERE/$base.png" ]; then
+    icon "$HERE/$base.png" "$res/$base.icns"
+  else
+    echo "သတိ: $base.png မရှိပါ (icon မပါပါ)"
+  fi
+  cat > "$bundle/Contents/Info.plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>$bid</string>
+<key>CFBundleName</key><string>$title</string>
+<key>CFBundleVersion</key><string>$VERSION</string>
+<key>KLInfo_$title</key><dict>
+<key>TISInputSourceID</key><string>$bid.layout</string>
+$langxml
+</dict>
+</dict></plist>
+EOF
+  component "$root" "$bid" "kb$n.pkg"
   if [ -e "$HERE/$base.svg" ]; then
     cp -X "$HERE/$base.svg" "$W/common/$DOCPATH/"
     echo "<h2>$title</h2><img src=\"$base.svg\" style=\"width:100%;max-width:1100px\">" >> "$HTML"
@@ -51,8 +91,8 @@ for f in "$HERE"/*.keylayout; do
     echo "သတိ: $base.svg မရှိပါ (preview မပါပါ)"
   fi
   LINES="$LINES<line choice=\"kb$n\"/>"
-  CHOICES="$CHOICES<choice id=\"kb$n\" title=\"$title\"><pkg-ref id=\"$PREFIX.kb$n\"/></choice>"
-  REFS="$REFS<pkg-ref id=\"$PREFIX.kb$n\" version=\"$VERSION\">kb$n.pkg</pkg-ref>"
+  CHOICES="$CHOICES<choice id=\"kb$n\" title=\"$title\"><pkg-ref id=\"$PREFIX.keyboardlayout.$base\"/></choice>"
+  REFS="$REFS<pkg-ref id=\"$PREFIX.keyboardlayout.$base\" version=\"$VERSION\">kb$n.pkg</pkg-ref>"
   echo "ထည့်ပြီး: $base"
 done
 

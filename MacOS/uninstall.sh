@@ -8,9 +8,14 @@ DOCS="/Library/Documentation/Karen Keyboards"
 LIST=()
 # script ဘေးက ဖိုင်နဲ့ နာမည်တူတာတွေပဲ ဖယ်
 for f in "$HERE"/*.keylayout; do
-  t="$LAYOUTS/$(basename "$f")"
-  [ -e "$f" ] && [ -e "$t" ] && LIST+=("$t")
+  [ -e "$f" ] || continue
+  base="$(basename "$f" .keylayout)"
+  # bundle အသစ် နဲ့ version 1.0 ရဲ့ ဖိုင်အလွတ်
+  for t in "$LAYOUTS/Karen-$base.bundle" "$LAYOUTS/$base.keylayout"; do
+    [ -e "$t" ] && LIST+=("$t")
+  done
 done
+[ -e "$LAYOUTS/kjp-eastern.keylayout" ] && LIST+=("$LAYOUTS/kjp-eastern.keylayout")
 for f in "$HERE"/*.ttf "$HERE"/*.otf; do
   t="/Library/Fonts/$(basename "$f")"
   [ -e "$f" ] && [ -e "$t" ] && LIST+=("$t")
