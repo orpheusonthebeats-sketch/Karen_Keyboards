@@ -175,7 +175,29 @@ PY
 
 stop_fcitx() { command -v fcitx5-remote >/dev/null 2>&1 && fcitx5-remote -e >/dev/null 2>&1; sleep 1; }
 
+# keyboard preview (svg) for the app menu
+DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
+PREVIEW="$DATA/karen-keyboards"
+PREVIEW_APP="$DATA/applications/karen-keyboard-preview.desktop"
+
+preview_add() {
+  mkdir -p "$PREVIEW" "$DATA/applications"
+  for f in $FILES; do
+    [ -f "$HERE/${f%.mim}.svg" ] && cp "$HERE/${f%.mim}.svg" "$PREVIEW/"
+  done
+  {
+    echo '<!doctype html><meta charset="utf-8"><title>Karen Keyboard Preview</title><body style="background:#fff;color:#111;font-family:sans-serif">'
+    for s in "$PREVIEW"/*.svg; do
+      [ -e "$s" ] || continue
+      n="${s##*/}"
+      echo "<h2>${n%.svg}</h2><img src=\"$n\" style=\"width:100%;max-width:1100px\">"
+    done
+  } > "$PREVIEW/index.html"
+  printf '[Desktop Entry]\nType=Application\nName=Karen Keyboard Preview\nExec=xdg-open "%s"\nIcon=input-keyboard\nCategories=Utility;\n' "$PREVIEW/index.html" > "$PREVIEW_APP"
+}
+
 if [ "${1:-}" = "--remove" ]; then
+  rm -f "$PREVIEW_APP"; rm -rf "$PREVIEW"
   for f in $FILES; do rm -f "$M17N/$f"; done
   gnome_sources remove 2>/dev/null
   if [ -f "$PROFILE" ]; then fcitx_dbus remove || { stop_fcitx; fcitx_profile remove; }; fi
@@ -222,6 +244,7 @@ fi
 
 mkdir -p "$M17N"
 for f in $FILES; do cp "$HERE/$f" "$M17N/" || die "copy မရပါ: $f"; done
+preview_add
 
 if [ "$FW" = ibus ]; then
   ibus write-cache >/dev/null 2>&1; ibus restart >/dev/null 2>&1
